@@ -32,19 +32,38 @@ const STEPS = [
 
 var current := 0      # index of the next step
 var busy := false     # true while an animation is playing
-var label: Label      # on-screen text
+var label: Label      # current step (top-left)
+var warn: Label       # red "Not yet!" message (middle of the screen)
+var hud: CanvasLayer
 
 func _ready():
 	add_to_group("sequence")
-	label = Label.new()
-	label.position = Vector2(20, 16)
-	label.add_theme_font_size_override("font_size", 26)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 6)
-	var hud := CanvasLayer.new()
-	hud.add_child(label)
+	hud = CanvasLayer.new()
 	add_child(hud)
+	label = _make_label("", 0)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	label.offset_left = 20
+	label.offset_top = 16
+	_make_label("+", 0)                      # crosshair
+	warn = _make_label("", 60)
+	warn.add_theme_color_override("font_color", Color(1, 0.3, 0.3))
 	_show_step()
+
+## Full-screen label, text centered (y = offset from the middle).
+func _make_label(text: String, y: float) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	l.offset_top = y
+	l.offset_bottom = y
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 28)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 6)
+	hud.add_child(l)
+	return l
 
 ## Called by an object when the player presses E on it.
 func try_interact(prop: Node3D):
@@ -53,8 +72,10 @@ func try_interact(prop: Node3D):
 	var s = STEPS[current]
 	if prop.name != s.target:          # wrong object -> refuse
 		_play_sound(SND.wrong, prop)
-		label.text = "Not yet! Next: " + s.text
+		warn.text = "Not yet! Next: " + s.text
+		get_tree().create_timer(2.0).timeout.connect(func(): warn.text = "")
 		return
+	warn.text = ""
 	busy = true
 	_play_sound(SND[s.sound], prop)    # Lab 3: audio feedback
 	await _animate(prop, s)            # Lab 2: the action itself
