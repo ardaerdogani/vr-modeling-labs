@@ -36,11 +36,6 @@ func use_target():
 	if target:
 		target.interact()
 
-func _process(_delta):
-	var seq = get_tree().get_first_node_in_group("sequence")
-	if seq:
-		seq.set_hover(looked_at())
-
 func _physics_process(delta):
 	if not is_on_floor():
 		velocity += get_gravity() * delta
